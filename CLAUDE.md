@@ -57,6 +57,13 @@ One `Clock` interface over either an `<audio>` element or a stopwatch (for music
 
 The last subtitle ends at the song's exact length, which `src/lib/audio.ts` measures by decoding the file. Without audio it falls back to `LAST_CUE_SECONDS`.
 
+### Walkthrough (`src/lib/walkthrough.ts`, `src/components/walkthrough/`)
+
+The Walkthrough button under the editor starts a guided tour with the example song in `public/walkthrough/`. It is an in-memory store like the lyrics, with an ordered list of steps. The visitor's own lyrics and audio are put aside when it starts and restored when it ends, whether they finish or leave.
+- Each step is a `WalkthroughHint` (a Base UI Popover) rendered next to the control it points at, inside the same dialog or panel, so it stays usable while that is open. Components move the tour on with `completeWalkthroughStep(step)`, which does nothing unless the tour is on that step, and step back with `rewindWalkthrough`.
+- `WalkthroughLayer` (in the layout) holds the welcome dialog, the spotlight that dims around the current control, and a "Walkthrough paused" notice for when the current step's hint isn't on screen.
+- Downloads made during the walkthrough are not reported (`reportDownload` returns early).
+
 ### Server side
 
 The server code is small, and every part of it degrades when unconfigured:

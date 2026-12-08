@@ -371,3 +371,79 @@
     }
   }
 }
+
+/* The walkthrough's spotlight (see walkthrough-spotlight.tsx): a box over the
+   control being pointed at, ringed in green and pulsing, whose huge shadow
+   dims everything else. Above dialogs, so it can point into one, and under
+   the hints. Every click goes through it. */
+.walkthrough-spotlight {
+  --spotlight-dim: rgb(0 0 0 / 0.45);
+  --spotlight-glide: cubic-bezier(0.22, 1, 0.36, 1);
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 60;
+  pointer-events: none;
+  border-radius: 12px;
+  box-shadow:
+    0 0 0 2px var(--primary),
+    0 0 0 200vmax var(--spotlight-dim);
+  opacity: 0;
+  transition:
+    opacity 250ms ease,
+    transform 500ms var(--spotlight-glide),
+    width 500ms var(--spotlight-glide),
+    height 500ms var(--spotlight-glide),
+    border-radius 500ms var(--spotlight-glide);
+}
+.dark .walkthrough-spotlight {
+  --spotlight-dim: rgb(0 0 0 / 0.6);
+}
+.walkthrough-spotlight[data-active]:not([data-hidden]) {
+  opacity: 1;
+}
+.walkthrough-spotlight::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  animation: walkthrough-pulse 1.8s ease-out infinite;
+}
+@keyframes walkthrough-pulse {
+  from {
+    box-shadow: 0 0 0 0 color-mix(in oklab, var(--primary) 55%, transparent);
+  }
+  70%,
+  to {
+    box-shadow: 0 0 0 14px transparent;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .walkthrough-spotlight {
+    transition: opacity 250ms ease;
+  }
+  .walkthrough-spotlight::after {
+    animation: none;
+  }
+}
+
+/* A hint's progress bar grows from the last step's length to its own. */
+@keyframes walkthrough-progress {
+  from {
+    width: var(--from);
+  }
+  to {
+    width: var(--to);
+  }
+}
+
+/* The Walkthrough button's pulse: a green ring that swells and fades. */
+@keyframes walkthrough-beacon {
+  from {
+    box-shadow: 0 0 0 0 color-mix(in oklab, var(--primary) 60%, transparent);
+  }
+  70%,
+  to {
+    box-shadow: 0 0 0 8px transparent;
+  }
+}

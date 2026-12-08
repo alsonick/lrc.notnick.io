@@ -1,12 +1,13 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   Activity,
   ChevronsDown,
   ChevronsUp,
   Code,
+  Compass,
   Copy,
   Download,
   RotateCcw,
@@ -20,6 +21,7 @@ import { ConfirmDialog } from "@/components/confirm-dialog";
 import { FindReplace } from "@/components/editor/find-replace";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { WalkthroughHint } from "@/components/walkthrough/walkthrough-hint";
 import { UNDO_TOAST_MS } from "@/lib/constants";
 import { downloadTextFile, stripExtension } from "@/lib/file";
 import {
@@ -44,6 +46,11 @@ import {
 } from "@/lib/lyrics-store";
 import { replaceWords } from "@/lib/replace";
 import { reportDownload } from "@/lib/report-download";
+import {
+  completeWalkthroughStep,
+  openWalkthrough,
+  useWalkthroughStep,
+} from "@/lib/walkthrough";
 
 /**
  * Original lines laid out like a Genius copy-paste: credited section headers,
@@ -127,6 +134,16 @@ export function LyricsEditor() {
   const original = useOriginalCase();
   const router = useRouter();
   const [resetOpen, setResetOpen] = useState(false);
+  const walkthrough = useWalkthroughStep();
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const stripSectionsRef = useRef<HTMLButtonElement>(null);
+  const stripParenthesesRef = useRef<HTMLButtonElement>(null);
+  const synchronizeRef = useRef<HTMLButtonElement>(null);
+
+  // The example's lyrics start at the top, wherever the box was scrolled to.
+  useEffect(() => {
+    if (walkthrough === "lyrics") textareaRef.current?.scrollTo({ top: 0 });
+  }, [walkthrough]);
 
   const stats = useMemo(() => {
     const lines = parseLyrics(text);
@@ -237,16 +254,18 @@ export function LyricsEditor() {
       <div className="overflow-hidden rounded-xl border bg-card shadow-sm transition-colors has-[textarea:focus-visible]:border-ring">
         <div className="flex flex-wrap items-center gap-2 border-b bg-muted/40 p-3">
           <Button
+            ref={stripSectionsRef}
             variant="outline"
             disabled={empty}
-            onClick={() =>
+            onClick={() => {
               transform(
                 stripSections,
                 (count) =>
                   `Removed ${count} header ${count === 1 ? "line" : "lines"}`,
                 "No section headers found",
-              )
-            }
+              );
+              completeWalkthroughStep("strip-sections");
+            }}
           >
             <Scissors aria-hidden />
             Strip sections
@@ -267,15 +286,17 @@ export function LyricsEditor() {
           </Button>
           <Button
             variant="outline"
+            ref={stripParenthesesRef}
             disabled={empty}
-            onClick={() =>
+            onClick={() => {
               transform(
                 stripParentheses,
                 (count) =>
                   `Removed ${count} ${count === 1 ? "parenthesis" : "parentheses"}`,
                 "No parentheses found",
-              )
-            }
+              );
+              completeWalkthroughStep("strip-parentheses");
+            }}
             title="Remove asides in parentheses, like (Let's go)"
           >
             <Code aria-hidden />
@@ -332,6 +353,7 @@ export function LyricsEditor() {
         </div>
 
         <Textarea
+          ref={textareaRef}
           value={text}
           onChange={(event) => setLyricsText(event.target.value)}
           placeholder={PLACEHOLDER}
@@ -363,8 +385,12 @@ export function LyricsEditor() {
               Download .lrc
             </Button>
             <Button
+              ref={synchronizeRef}
               disabled={stats.lines === 0}
-              onClick={() => router.push("/sync")}
+              onClick={() => {
+                completeWalkthroughStep("synchronize");
+                router.push("/sync");
+              }}
             >
               <Activity aria-hidden />
               Synchronize
@@ -372,6 +398,79 @@ export function LyricsEditor() {
           </div>
         </div>
       </div>
+
+      <div className="mt-3 flex justify-start">
+        {/* Pulses, so a first-time visitor spots it. */}
+        <Button
+          variant="ghost"
+          size="sm"
+          disabled={!hydrated || walkthrough !== null}
+          onClick={openWalkthrough}
+          title="A guided tour of the site, with an example song"
+          className="text-muted-foreground motion-safe:animate-[walkthrough-beacon_2s_ease-out_infinite] disabled:animate-none"
+        >
+          <Compass aria-hidden />
+          Walkthrough
+        </Button>
+      </div>
+
+      <WalkthroughHint
+        step="lyrics"
+        anchor={textareaRef}
+        inside
+        title="These are the lyrics we'll sync"
+        next="OK"
+      >
+        <p>
+          They&apos;re pasted in the way lyrics sites lay them out. You can
+          paste any lyrics here, or type them. First, let&apos;s tidy them
+          up.
+        </p>
+      </WalkthroughHint>
+
+      <WalkthroughHint
+        step="strip-sections"
+        anchor={stripSectionsRef}
+        align="start"
+        title="Strip section headers"
+        clickTarget="Strip sections"
+      >
+        <p>
+          Lines like <strong>[Verse 1]</strong> and <strong>[Chorus]</strong>{" "}
+          label parts of the song, but nobody sings them, so they shouldn&apos;t
+          get a timestamp. This removes them all in one go.
+        </p>
+      </WalkthroughHint>
+
+      <WalkthroughHint
+        step="strip-parentheses"
+        anchor={stripParenthesesRef}
+        align="start"
+        title="Strip asides"
+        clickTarget="Strip ()"
+        next="Skip"
+      >
+        <p>
+          Words in brackets, like <strong>(Hmm)</strong> or{" "}
+          <strong>(Comin&apos; back to town)</strong>, are usually backing
+          vocals. This removes them, so each line shows only what the lead
+          sings. Keep them if you&apos;d like them on screen.
+        </p>
+      </WalkthroughHint>
+
+      <WalkthroughHint
+        step="synchronize"
+        anchor={synchronizeRef}
+        side="top"
+        align="end"
+        title="Time to sync"
+        clickTarget="Synchronize"
+      >
+        <p>
+          The lyrics are ready. Next, you&apos;ll play the song and mark the
+          moment each line starts.
+        </p>
+      </WalkthroughHint>
 
       <ConfirmDialog
         open={resetOpen}

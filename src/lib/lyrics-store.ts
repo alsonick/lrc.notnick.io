@@ -109,3 +109,24 @@ export function useAudioSource(): AudioSource | null {
     () => null,
   );
 }
+
+/** Everything the editor holds, so the walkthrough can put it back afterwards. */
+export type EditorSnapshot = {
+  text: string;
+  originalCase: string | null;
+  audio: File | null;
+};
+
+export function takeEditorSnapshot(): EditorSnapshot {
+  return {
+    text: lyricsText,
+    originalCase,
+    audio: audioSource?.file ?? null,
+  };
+}
+
+export function restoreEditorSnapshot(snapshot: EditorSnapshot) {
+  setLyricsText(snapshot.text);
+  setOriginalCase(snapshot.originalCase);
+  if (audioSource?.file !== snapshot.audio) setAudioFile(snapshot.audio);
+}
