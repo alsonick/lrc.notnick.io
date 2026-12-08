@@ -5,6 +5,7 @@ import {
   useEffect,
   useRef,
   useState,
+  useSyncExternalStore,
   type CSSProperties,
   type ReactNode,
   type RefObject,
@@ -53,6 +54,51 @@ export function useFinishWalkthrough() {
     leave();
     toast.success("Walkthrough complete. Now try a song of your own!");
   }, [leave]);
+}
+
+/** The site's dialogs and side panels (see `ui/dialog` and `ui/sheet`). */
+const DIALOG_SELECTOR =
+  '[data-slot="dialog-content"], [data-slot="sheet-content"]';
+
+function subscribeToDialogs(onChange: () => void) {
+  const observer = new MutationObserver(onChange);
+  observer.observe(document.body, {
+    childList: true,
+    subtree: true,
+    attributes: true,
+    attributeFilter: ["data-open", "data-closed", "data-ending-style"],
+  });
+  return () => observer.disconnect();
+}
+
+function ignoreDialogs() {
+  return () => {};
+}
+
+/**
+ * Whether a dialog is open that the walkthrough isn't pointing into, such as
+ * Settings. The walkthrough fades out of its way until it closes. A dialog
+ * holding `anchor` doesn't count, and nor does one on its way out, so the
+ * walkthrough comes back as it fades.
+ */
+export function useCoveredByDialog(
+  enabled: boolean,
+  anchor?: RefObject<HTMLElement | null>,
+): boolean {
+  return useSyncExternalStore(
+    enabled ? subscribeToDialogs : ignoreDialogs,
+    () => {
+      if (!enabled) return false;
+      const element = anchor?.current ?? null;
+      for (const dialog of document.querySelectorAll(DIALOG_SELECTOR)) {
+        if (dialog.matches("[data-closed], [data-ending-style]")) continue;
+        if (element && dialog.contains(element)) continue;
+        return true;
+      }
+      return false;
+    },
+    () => false,
+  );
 }
 
 type Props = {
@@ -116,19 +162,21 @@ export function WalkthroughHint({
   const active = current === step;
   const [leaving, setLeaving] = useState(false);
   const nextRef = useRef<HTMLButtonElement>(null);
+  /** Another dialog is open over the page, like Settings. */
+  const covered = useCoveredByDialog(active, anchor);
 
   useEffect(() => {
     if (!active) return;
     return registerWalkthroughHint(step);
   }, [active, step]);
 
-  // The confirmation sits under the spotlight's dimming, so it lets go
-  // while that is open.
+  // A dialog opened over the page (the leave confirmation, Settings) would
+  // sit under the dimming, so the spotlight goes out while one is open.
   useEffect(() => {
     const element = anchor.current;
-    if (!active || !spotlight || leaving || !element) return;
+    if (!active || !spotlight || leaving || covered || !element) return;
     return shineSpotlight(element);
-  }, [active, anchor, leaving, spotlight]);
+  }, [active, anchor, covered, leaving, spotlight]);
 
   // Brings the control into view, and gives it focus when clicking it is
   // what moves things on.
@@ -160,7 +208,7 @@ export function WalkthroughHint({
   return (
     <>
       <Popover.Root
-        open={active && !leaving}
+        open={active && !leaving && !covered}
         // Clicks elsewhere and Esc leave it be: only the walkthrough moves it.
         onOpenChange={() => {}}
       >

@@ -12,7 +12,10 @@ import {
 } from "react-feather";
 import { toast } from "sonner";
 
-import { LeaveWalkthroughDialog } from "@/components/walkthrough/walkthrough-hint";
+import {
+  LeaveWalkthroughDialog,
+  useCoveredByDialog,
+} from "@/components/walkthrough/walkthrough-hint";
 import { WalkthroughSpotlight } from "@/components/walkthrough/walkthrough-spotlight";
 import { Button } from "@/components/ui/button";
 import {
@@ -25,6 +28,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useLyricsText } from "@/lib/lyrics-store";
+import { cn } from "@/lib/utils";
 import {
   beginWalkthrough,
   endWalkthrough,
@@ -180,13 +184,19 @@ function WanderedOffNotice({ step }: { step: WalkthroughStep }) {
   }, [lost, step]);
 
   const path = walkthroughStepPath(step);
+  const shown = lost && missing === step;
+  /** Fades out of the way of a dialog, as the hints do. */
+  const covered = useCoveredByDialog(shown);
 
   return (
     <>
-      {lost && missing === step ? (
+      {shown ? (
         <div
           role="status"
-          className="fixed bottom-5 left-5 z-70 flex max-w-[calc(100vw-2.5rem)] items-center gap-3 rounded-xl bg-popover py-2.5 pr-2.5 pl-3 text-sm text-popover-foreground shadow-xl ring-1 ring-foreground/10 duration-300 animate-in fade-in-0 slide-in-from-bottom-2 dark:ring-white/15"
+          className={cn(
+            "fixed bottom-5 left-5 z-70 flex max-w-[calc(100vw-2.5rem)] items-center gap-3 rounded-xl bg-popover py-2.5 pr-2.5 pl-3 text-sm text-popover-foreground shadow-xl ring-1 ring-foreground/10 transition-opacity duration-300 animate-in fade-in-0 slide-in-from-bottom-2 dark:ring-white/15",
+            covered && "pointer-events-none opacity-0",
+          )}
         >
           <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/15 text-primary">
             <Compass aria-hidden className="size-4" />
