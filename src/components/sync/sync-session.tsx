@@ -15,6 +15,7 @@ import {
   ChevronRight,
   Download,
   Edit3,
+  Loader,
   Music,
   Pause,
   Play,
@@ -37,11 +38,16 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Kbd } from "@/components/ui/kbd";
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import {
+  useFinishWalkthrough,
+  WalkthroughHint,
+} from "@/components/walkthrough/walkthrough-hint";
 import { useClock, useClockTime, type Clock } from "@/hooks/use-clock";
 import { usePersistedState } from "@/hooks/use-persisted-state";
 import { beep } from "@/lib/beep";
@@ -65,6 +71,12 @@ import { REWIND_SECONDS, rewindPoint } from "@/lib/rewind";
 import { LAST_CUE_SECONDS } from "@/lib/srt";
 import { areShortcutsEnabled, subscribeToSettings } from "@/lib/settings";
 import { cn } from "@/lib/utils";
+import {
+  completeWalkthroughStep,
+  rewindWalkthrough,
+  useExampleSong,
+  useWalkthroughStep,
+} from "@/lib/walkthrough";
 
 const ANTICIPATION_OPTIONS = [0, 0.25, 0.5, 0.75, 1, 1.5, 2, 3].map((s) => ({
   value: String(s),
@@ -115,7 +127,11 @@ export function SyncSession({
     "lrc.notnick.io:volume",
     1,
   );
-  const clock = useClock(audio?.url ?? null, volume);
+  const clock = useClock(
+    audio?.url ?? null,
+    volume,
+    audio?.duration ?? null,
+  );
   const { isPlaying, now, hasEnded, play, pause, seek } = clock;
   const [anticipation, setAnticipation] = usePersistedState<number>(
     "lrc.notnick.io:anticipation",
@@ -151,6 +167,15 @@ export function SyncSession({
     () => new Set(),
   );
   const listRef = useRef<HTMLDivElement>(null);
+  const toolbarRef = useRef<HTMLDivElement>(null);
+  const walkthrough = useWalkthroughStep();
+  const finishWalkthrough = useFinishWalkthrough();
+  /**
+   * The walkthrough's song is still downloading. START waits for it, or the
+   * stopwatch would start, only to be replaced when the song arrives.
+   */
+  const exampleSong = useExampleSong();
+  const waitingForSong = exampleSong === "loading";
 
   /**
    * Indices of lines that actually get a timestamp. Blank lines and metadata
@@ -246,6 +271,7 @@ export function SyncSession({
   const finish = useCallback(() => {
     pause();
     setFinishOpen(true);
+    completeWalkthroughStep("done");
   }, [pause]);
 
   /**
@@ -343,12 +369,32 @@ export function SyncSession({
       pause();
       return;
     }
+    if (waitingForSong) return;
     if (countdownSeconds > 0 && !started) {
       setCountdown(countdownSeconds);
       return;
     }
     void play();
-  }, [countdown, countdownSeconds, isPlaying, pause, play, started]);
+  }, [
+    countdown,
+    countdownSeconds,
+    isPlaying,
+    pause,
+    play,
+    started,
+    waitingForSong,
+  ]);
+
+  // The walkthrough follows along: START (or its shortcut) gets things
+  // going, and the last stamp makes Done the next thing to press. Undoing
+  // that stamp takes it back to stamping.
+  useEffect(() => {
+    if (isPlaying || countdown !== null) completeWalkthroughStep("start");
+  }, [countdown, isPlaying]);
+  useEffect(() => {
+    if (done) completeWalkthroughStep("stamping");
+    else rewindWalkthrough(["done"], "stamping");
+  }, [done]);
 
   // Countdown: beep once per second, then start playback.
   useEffect(() => {
@@ -481,6 +527,24 @@ export function SyncSession({
   function openExport() {
     setFinishOpen(false);
     setExportOpen(true);
+    completeWalkthroughStep("edit");
+  }
+
+  /** Closing the Done dialog without Edit leaves Done as the next step. */
+  function changeFinishOpen(open: boolean) {
+    setFinishOpen(open);
+    if (!open) rewindWalkthrough(["edit"], "done");
+  }
+
+  /**
+   * Closing the panel midway through the walkthrough goes back to Done,
+   * which opens it again. Once it's over, closing it is the same as Finish.
+   */
+  function changeExportOpen(open: boolean) {
+    setExportOpen(open);
+    if (open) return;
+    if (walkthrough === "finished") finishWalkthrough();
+    else rewindWalkthrough(["srt-intro", "download-srt"], "done");
   }
 
   /** Puts edits from the export panel into the lyrics, with a toast to undo. */
@@ -502,6 +566,9 @@ export function SyncSession({
     if (pos >= cursor) return "upcoming";
     return pos === cursor - 1 ? "current" : "done";
   }
+
+  /** START can't be pressed yet: the song is downloading or being read. */
+  const songLoading = waitingForSong || (audio !== null && !clock.ready);
 
   let startContent: ReactNode;
   let startLabel: string;
@@ -615,6 +682,7 @@ export function SyncSession({
         {/* Rounded itself as well: while an icon's hover bounce runs, Chrome
             can paint this background outside the section's rounded clip. */}
         <div
+          ref={toolbarRef}
           role="group"
           aria-label="Playback controls"
           // To the top: the Next Line column can be two rows tall, and the
@@ -684,7 +752,7 @@ export function SyncSession({
             <ToolbarButton
               ref={startButtonRef}
               onClick={togglePlayback}
-              disabled={audio !== null && !clock.ready}
+              disabled={songLoading}
               aria-label={startLabel}
               className="min-w-28 rounded-l-none border-l-0"
             >
@@ -827,7 +895,7 @@ export function SyncSession({
 
       <FinishDialog
         open={finishOpen}
-        onOpenChange={setFinishOpen}
+        onOpenChange={changeFinishOpen}
         fileBase={fileBase}
         lineCount={syncable.length}
         onDownload={downloadAsIs}
@@ -836,7 +904,7 @@ export function SyncSession({
 
       <ExportPanel
         open={exportOpen}
-        onOpenChange={setExportOpen}
+        onOpenChange={changeExportOpen}
         text={serializeLyrics(lines)}
         fileBase={fileBase}
         duration={song?.duration ?? null}
@@ -846,6 +914,110 @@ export function SyncSession({
         }
         finalFocus={nextButtonRef}
       />
+
+      <WalkthroughHint
+        step="start"
+        anchor={startButtonRef}
+        title="Press START to play the song"
+        // Named, and given focus, once it can be pressed.
+        clickTarget={songLoading ? undefined : started ? "Continue" : "START"}
+        footer={
+          songLoading ? (
+            <span className="flex items-center gap-1.5">
+              <Loader aria-hidden className="size-3.5 animate-spin" />
+              Loading the example song…
+            </span>
+          ) : undefined
+        }
+      >
+        {exampleSong === "failed" && !audio ? (
+          <p>
+            The example song couldn&apos;t be loaded, so START runs a
+            stopwatch instead. Play the song somewhere else and follow along.
+          </p>
+        ) : null}
+        <p>
+          Then, as each line begins,{" "}
+          {shortcuts ? (
+            <>
+              press <Kbd>Enter</Kbd> or <Kbd>Space</Kbd> (or click{" "}
+              <strong>Next Line</strong>)
+            </>
+          ) : (
+            <>
+              click <strong>Next Line</strong>
+            </>
+          )}{" "}
+          to give it its timestamp.
+        </p>
+      </WalkthroughHint>
+
+      <WalkthroughHint
+        step="stamping"
+        // Below the whole toolbar, not Next Line, so it covers none of the
+        // controls (Save .lrc, say) while the song plays.
+        anchor={toolbarRef}
+        align="end"
+        spotlight={false}
+        title={
+          isPlaying || countdown !== null
+            ? "Stamp each line as it starts"
+            : "Paused"
+        }
+        footer={
+          <span className="tabular-nums">
+            {cursor} of {syncable.length} lines stamped
+          </span>
+        }
+      >
+        {isPlaying || countdown !== null ? (
+          <p>
+            {shortcuts ? (
+              <>
+                Press <Kbd>Enter</Kbd> or <Kbd>Space</Kbd> the moment each
+                line begins. Too late? <Kbd>Backspace</Kbd> undoes the last
+                line
+                {clock.usingAudio
+                  ? " and rewinds a little, so you can try again."
+                  : "."}
+              </>
+            ) : (
+              <>
+                Click <strong>Next Line</strong> the moment each line begins.
+                Too late? Pause, then click the dot beside a line to undo from
+                there.
+              </>
+            )}{" "}
+            On a fast song, move on to the next line as the last word of the
+            current one is being sung. A song you don&apos;t know can take a
+            few tries, so don&apos;t worry if this one does. You&apos;ll get
+            better the more songs you sync.
+          </p>
+        ) : (
+          <p>
+            Press <strong>Continue</strong>
+            {shortcuts ? (
+              <>
+                {" "}
+                (or <Kbd>P</Kbd>)
+              </>
+            ) : null}{" "}
+            to pick up where you left off.
+          </p>
+        )}
+      </WalkthroughHint>
+
+      <WalkthroughHint
+        step="done"
+        anchor={nextButtonRef}
+        title="Every line is synced"
+        clickTarget="Done"
+      >
+        <p>
+          Nice work. Click <strong>Done</strong> to wrap up: you&apos;ll get a
+          look at the result before you download it.
+        </p>
+      </WalkthroughHint>
     </div>
   );
 }

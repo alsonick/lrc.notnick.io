@@ -43,6 +43,10 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import {
+  useFinishWalkthrough,
+  WalkthroughHint,
+} from "@/components/walkthrough/walkthrough-hint";
 import { downloadTextFile } from "@/lib/file";
 import {
   buildLrcFileFromText,
@@ -61,6 +65,7 @@ import {
   wrapSrtLines,
   type SrtIssue,
 } from "@/lib/srt";
+import { completeWalkthroughStep } from "@/lib/walkthrough";
 
 type Format = "lrc" | "srt";
 
@@ -161,6 +166,9 @@ export function ExportPanel({
   const [saved, setSaved] = useState<Format | null>(null);
   const [announcement, setAnnouncement] = useState("");
   const [confirmClose, setConfirmClose] = useState(false);
+  const srtPaneRef = useRef<HTMLElement>(null);
+  const downloadSrtRef = useRef<HTMLButtonElement>(null);
+  const finishWalkthrough = useFinishWalkthrough();
 
   // Each opening starts from `text` as it is then. The drafts outlive the
   // close so the panel keeps showing them while it slides away.
@@ -285,6 +293,7 @@ export function ExportPanel({
         "application/x-subrip;charset=utf-8",
       );
       setSavedSrt(srtDraft);
+      completeWalkthroughStep("download-srt");
     }
     setSaved(format);
     setAnnouncement(`Downloaded ${filename}`);
@@ -412,6 +421,7 @@ export function ExportPanel({
           {/* A container, so its header fits itself to however wide the
               divider leaves it. */}
           <section
+            ref={srtPaneRef}
             aria-label="SRT file"
             className="@container flex min-h-0 flex-col bg-muted/30 dark:bg-black/10"
           >
@@ -518,6 +528,7 @@ export function ExportPanel({
               Download as LRC
             </Button>
             <Button
+              ref={downloadSrtRef}
               size="lg"
               disabled={srt.cues.length === 0}
               onClick={() => download("srt")}
@@ -530,6 +541,56 @@ export function ExportPanel({
             {announcement}
           </p>
         </div>
+
+        {/* The walkthrough's last steps. Inside the panel, so the hints are
+            part of it while it's open. */}
+        <WalkthroughHint
+          step="srt-intro"
+          anchor={srtPaneRef}
+          side="left"
+          title="You can edit the .srt file too"
+          next="OK"
+        >
+          <p>
+            On the left is your synced .lrc. On the right are the same lyrics
+            as .srt subtitles, the kind videos use. Each one stays on screen
+            until the next line starts.
+          </p>
+          <p>
+            Click into either file to fix a word or a time. The subtitles
+            follow your .lrc edits until you change them by hand.
+          </p>
+        </WalkthroughHint>
+
+        <WalkthroughHint
+          step="download-srt"
+          anchor={downloadSrtRef}
+          side="top"
+          align="end"
+          title="Download the subtitles"
+          clickTarget="Download as SRT"
+        >
+          <p>
+            This saves the .srt, ready to add to a video.{" "}
+            <strong>Download as LRC</strong>, beside it, saves the synced
+            lyrics for music players.
+          </p>
+        </WalkthroughHint>
+
+        <WalkthroughHint
+          step="finished"
+          anchor={downloadSrtRef}
+          spotlight={false}
+          side="top"
+          align="end"
+          title="You're all set!"
+          onLeave={finishWalkthrough}
+        >
+          <p>
+            That&apos;s the whole job: paste the lyrics, tidy them up, sync
+            them to the song and download the file.
+          </p>
+        </WalkthroughHint>
 
         <ConfirmDialog
           open={confirmClose}

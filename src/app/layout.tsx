@@ -9,6 +9,7 @@ import { SiteHeader } from "@/components/site-header";
 import { SkipLink } from "@/components/skip-link";
 import { ThemeProvider } from "@/components/theme-provider";
 import { UnsavedLyricsGuard } from "@/components/unsaved-lyrics-guard";
+import { WalkthroughLayer } from "@/components/walkthrough/walkthrough-layer";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import {
@@ -175,6 +176,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           </TooltipProvider>
           <Toaster position="bottom-center" richColors />
           <UnsavedLyricsGuard />
+          <WalkthroughLayer />
           <SeasonalDecoration />
           <NavigationSound />
         </ThemeProvider>

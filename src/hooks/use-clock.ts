@@ -39,12 +39,22 @@ export type Clock = {
     onPause: () => void;
     onEnded: () => void;
     onSeeked: () => void;
+    onTimeUpdate: () => void;
     onLoadedMetadata: (event: SyntheticEvent<HTMLAudioElement>) => void;
     onError: () => void;
   };
 };
 
-export function useClock(audioUrl: string | null, volume = 1): Clock {
+/**
+ * `length` is the song's exact length in seconds, measured by decoding it,
+ * when known. Playback stops there even if the browser thinks the file runs
+ * longer, which Safari can for some files, playing on in silence.
+ */
+export function useClock(
+  audioUrl: string | null,
+  volume = 1,
+  length: number | null = null,
+): Clock {
   const usingAudio = audioUrl !== null;
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const stopwatch = useRef<{ base: number; startedAt: number | null }>({
@@ -58,29 +68,53 @@ export function useClock(audioUrl: string | null, volume = 1): Clock {
   const [ready, setReady] = useState(!usingAudio);
   const [error, setError] = useState<string | null>(null);
 
+  /** Where the song ends: its measured length, or what the browser says. */
+  const end = length ?? duration;
+  const endRef = useRef(end);
+  useEffect(() => {
+    endRef.current = end;
+  }, [end]);
+
   // The <audio> element owns its volume, so mirror the current value onto it.
   useEffect(() => {
     const element = audioRef.current;
     if (element) element.volume = Math.min(1, Math.max(0, volume));
   }, [volume]);
 
+  /** Whether the audio has reached the end of the song. */
+  const isAtEnd = useCallback((element: HTMLAudioElement) => {
+    const last = endRef.current;
+    return (
+      element.ended ||
+      (last !== null && Number.isFinite(last) && element.currentTime >= last)
+    );
+  }, []);
+
   const now = useCallback((): number => {
-    if (usingAudio) return audioRef.current?.currentTime ?? 0;
+    if (usingAudio) {
+      const time = audioRef.current?.currentTime ?? 0;
+      const last = endRef.current;
+      // Never past the end, however long the browser lets it run on.
+      return last !== null && Number.isFinite(last) ? Math.min(time, last) : time;
+    }
     const { base, startedAt } = stopwatch.current;
     return startedAt === null
       ? base
       : base + (performance.now() - startedAt) / 1000;
   }, [usingAudio]);
 
-  const hasEnded = useCallback(
-    () => usingAudio && (audioRef.current?.ended ?? false),
-    [usingAudio],
-  );
+  const hasEnded = useCallback(() => {
+    const element = audioRef.current;
+    return usingAudio && element !== null && isAtEnd(element);
+  }, [isAtEnd, usingAudio]);
 
   const play = useCallback(async () => {
     if (usingAudio) {
       const element = audioRef.current;
       if (!element) return;
+      // A finished song starts again from the top, as it would had the
+      // browser ended it itself.
+      if (isAtEnd(element)) element.currentTime = 0;
       try {
         await element.play();
       } catch (cause) {
@@ -92,7 +126,7 @@ export function useClock(audioUrl: string | null, volume = 1): Clock {
       stopwatch.current.startedAt = performance.now();
     }
     setIsPlaying(true);
-  }, [usingAudio]);
+  }, [isAtEnd, usingAudio]);
 
   const pause = useCallback(() => {
     if (usingAudio) {
@@ -143,6 +177,13 @@ export function useClock(audioUrl: string | null, volume = 1): Clock {
       setPosition(now());
     },
     onSeeked: () => setPosition(now()),
+    // Stops at the song's end, where the browser would carry on.
+    onTimeUpdate: () => {
+      const element = audioRef.current;
+      if (element && !element.paused && !element.ended && isAtEnd(element)) {
+        element.pause();
+      }
+    },
     onLoadedMetadata: (event) => {
       setDuration(event.currentTarget.duration);
       setReady(true);

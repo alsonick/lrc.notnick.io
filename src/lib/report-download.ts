@@ -9,6 +9,7 @@ import type {
   SessionLog,
 } from "@/lib/session-log";
 import { isLoggingEnabled, readTheme } from "@/lib/settings";
+import { isWalkthroughActive } from "@/lib/walkthrough";
 
 /** Files saved since the page was opened. */
 const saved: Record<DownloadFormat, number> = { lrc: 0, srt: 0 };
@@ -39,6 +40,9 @@ export function reportDownload({
   source,
   audio,
 }: SavedFile) {
+  // Files saved while following the walkthrough are practice with the
+  // example song, so they don't count as downloads.
+  if (isWalkthroughActive()) return;
   saved[format] += 1;
   if (!isLoggingEnabled()) {
     void fetch("/api/count", { method: "POST", keepalive: true }).catch(

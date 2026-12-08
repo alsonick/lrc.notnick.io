@@ -4,6 +4,7 @@ import { useRef, type ComponentType } from "react";
 import { ArrowRight, Edit, FileText, Film } from "react-feather";
 
 import { Button } from "@/components/ui/button";
+import { WalkthroughHint } from "@/components/walkthrough/walkthrough-hint";
 import {
   Dialog,
   DialogClose,
@@ -80,6 +81,21 @@ export function FinishDialog({
             Edit
           </Button>
         </DialogFooter>
+
+        {/* Inside the dialog, so the hint is part of it while it's open. */}
+        <WalkthroughHint
+          step="edit"
+          anchor={editRef}
+          align="end"
+          title="Edit and convert"
+          clickTarget="Edit"
+        >
+          <p>
+            <strong>Edit</strong> opens your file for a last look, with the
+            same lyrics as subtitles beside it. <strong>Cancel</strong> would
+            download the .lrc straight away.
+          </p>
+        </WalkthroughHint>
       </DialogContent>
     </Dialog>
   );

@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 
 import { useLyricsText } from "@/lib/lyrics-store";
+import { useLyricsSetAside } from "@/lib/walkthrough";
 
 /**
  * Lyrics only live in memory, so a reload or close would lose them. While
@@ -10,7 +11,11 @@ import { useLyricsText } from "@/lib/lyrics-store";
  * the message). Moving between the editor and the synchronizer is left alone.
  */
 export function UnsavedLyricsGuard() {
-  const hasLyrics = useLyricsText().trim() !== "";
+  const text = useLyricsText();
+  // During the walkthrough the editor holds the example. The lyrics that
+  // would be lost are the visitor's own, put aside until it ends.
+  const setAside = useLyricsSetAside();
+  const hasLyrics = (setAside ?? text).trim() !== "";
 
   useEffect(() => {
     if (!hasLyrics) return;
