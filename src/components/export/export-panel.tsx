@@ -29,6 +29,7 @@ import {
   type CodeEditorHandle,
 } from "@/components/export/code-editor";
 import { PaneSplit } from "@/components/export/pane-split";
+import { RememberLengthPrompt } from "@/components/export/remember-length-prompt";
 import { lrcSyntax, srtSyntax } from "@/components/export/syntax";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -65,7 +66,16 @@ import {
   wrapSrtLines,
   type SrtIssue,
 } from "@/lib/srt";
-import { completeWalkthroughStep } from "@/lib/walkthrough";
+import {
+  rememberedLineLength,
+  rememberLineLengthChoice,
+  saveLineLength,
+  setRememberLineLength,
+} from "@/lib/settings";
+import {
+  completeWalkthroughStep,
+  isWalkthroughActive,
+} from "@/lib/walkthrough";
 
 type Format = "lrc" | "srt";
 
@@ -154,10 +164,14 @@ export function ExportPanel({
   const [srtDraft, setSrtDraft] = useState<string | null>(null);
   /** The hand-edited subtitles as last downloaded, to know what's unsaved. */
   const [savedSrt, setSavedSrt] = useState<string | null>(null);
-  /** What's typed in the max line length box, applied or not. */
+  /** What's typed in the max line length box, until it's applied. */
   const [lineLength, setLineLength] = useState("");
   /** The longest a subtitle line may be; null for no limit. */
   const [maxLine, setMaxLine] = useState<number | null>(null);
+  /** A length just applied, while asking whether to remember it. */
+  const [askToRemember, setAskToRemember] = useState<number | null>(null);
+  const lineLengthInputRef = useRef<HTMLInputElement>(null);
+  const footerRef = useRef<HTMLDivElement>(null);
   /** The editor being worked in, which the footer reports on. */
   const [side, setSide] = useState<Format>("lrc");
   const [lrcLine, setLrcLine] = useState(0);
@@ -181,7 +195,9 @@ export function ExportPanel({
       setSrtDraft(null);
       setSavedSrt(null);
       setLineLength("");
-      setMaxLine(null);
+      // A remembered length applies from the start, as if typed in again.
+      setMaxLine(rememberedLineLength());
+      setAskToRemember(null);
       setSide("lrc");
       setLrcLine(0);
       setSrtLine(0);
@@ -219,13 +235,15 @@ export function ExportPanel({
   );
   const edited = draft !== original;
   const srtUnsaved = srtDraft !== null && srtDraft !== savedSrt;
-  /** Null for an empty box, which clears the limit. */
   const typedLength = lineLength === "" ? null : Number(lineLength);
-  // Text edited by hand can be wrapped again after more typing, but it can't
-  // be unwrapped: only a limit that's new means anything while following.
+  // The box empties once a length is applied, so an empty box means nothing;
+  // Revert is what takes the limit off. Text edited by hand can be wrapped
+  // again after more typing, but while the subtitles follow the LRC only a
+  // limit that's new changes anything.
   const canApplyLength =
+    typedLength !== null &&
     typedLength !== 0 &&
-    (following ? typedLength !== maxLine : typedLength !== null);
+    (!following || typedLength !== maxLine);
 
   // While the subtitles follow the LRC, each of its lines makes one block, in
   // order, so the caret on one side points at a spot on the other.
@@ -327,17 +345,39 @@ export function ExportPanel({
   }
 
   function applyLineLength() {
+    if (typedLength === null) return;
     setMaxLine(typedLength);
-    setAnnouncement(
-      typedLength === null
-        ? "Subtitle lines are no longer wrapped"
-        : `Subtitle lines wrap at ${typedLength} characters`,
-    );
-    if (following || typedLength === null) return;
-    const next = wrapSrtLines(srtText, typedLength);
-    if (next === srtText) return;
-    if (srtRef.current) srtRef.current.replaceText(next);
-    else changeSrt(next);
+    setLineLength("");
+    setAnnouncement(`Subtitle lines wrap at ${typedLength} characters`);
+    rememberLength(typedLength);
+    if (!following) {
+      const next = wrapSrtLines(srtText, typedLength);
+      if (next !== srtText) {
+        if (srtRef.current) srtRef.current.replaceText(next);
+        else changeSrt(next);
+      }
+    }
+    // The Apply button turns off with the box empty, which would drop focus
+    // on the page; the box is ready for another number. The prompt, if it
+    // opens, takes focus itself and gives it back to the box.
+    lineLengthInputRef.current?.focus();
+  }
+
+  /** Saves the length if that's what was chosen, and asks if nothing was. */
+  function rememberLength(length: number) {
+    const choice = rememberLineLengthChoice();
+    if (choice === true) saveLineLength(length);
+    // Not over the walkthrough, which has its own card on screen.
+    else if (choice === null && !isWalkthroughActive()) {
+      setAskToRemember(length);
+    }
+  }
+
+  function answerRemember(remember: boolean) {
+    if (askToRemember === null) return;
+    setRememberLineLength(remember);
+    if (remember) saveLineLength(askToRemember);
+    setAskToRemember(null);
   }
 
   /** A new subtitle after the one being worked on, or at the very end. */
@@ -428,9 +468,18 @@ export function ExportPanel({
             <PaneHeader icon={Film} name={`${fileBase}.srt`}>
               <LineLengthForm
                 value={lineLength}
+                current={maxLine}
                 canApply={canApplyLength}
                 onChange={setLineLength}
                 onApply={applyLineLength}
+                inputRef={lineLengthInputRef}
+              />
+              <RememberLengthPrompt
+                length={askToRemember}
+                anchor={footerRef}
+                finalFocus={lineLengthInputRef}
+                onAnswer={answerRemember}
+                onDismiss={() => setAskToRemember(null)}
               />
               <Button
                 variant="ghost"
@@ -507,7 +556,10 @@ export function ExportPanel({
           </section>
         </PaneSplit>
 
-        <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-t bg-muted/40 px-5 py-3">
+        <div
+          ref={footerRef}
+          className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-t bg-muted/40 px-5 py-3"
+        >
           {/* Stays mounted, so a screen reader hears the message change. */}
           <div aria-live="polite" className="min-w-0">
             <FileStatus
@@ -636,14 +688,19 @@ function PaneHeader({
  */
 function LineLengthForm({
   value,
+  current,
   canApply,
   onChange,
   onApply,
+  inputRef,
 }: {
   value: string;
+  /** The length applied now, if any, shown in the empty box. */
+  current: number | null;
   canApply: boolean;
   onChange: (value: string) => void;
   onApply: () => void;
+  inputRef: RefObject<HTMLInputElement | null>;
 }) {
   return (
     <form
@@ -658,9 +715,10 @@ function LineLengthForm({
     >
       <div className="relative border-r border-input">
         <Input
+          ref={inputRef}
           value={value}
           onChange={(event) => onChange(event.target.value.replace(/\D/g, ""))}
-          placeholder="Max Length"
+          placeholder={current === null ? "Max Length" : `Max ${current}`}
           aria-label="Max line length, in characters"
           inputMode="numeric"
           maxLength={3}

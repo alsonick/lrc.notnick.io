@@ -38,12 +38,15 @@ import {
   isLoggingEnabled,
   LOG_KEY,
   readTheme,
+  rememberedLineLength,
+  rememberLineLengthChoice,
+  setRememberLineLength,
   SHORTCUTS_KEY,
 } from "@/lib/settings";
 
 /** Every setting as it stands, to tell whether any of them was changed. */
 function readSettings(): string {
-  return `${readTheme()} ${isLoggingEnabled()} ${areShortcutsEnabled()} ${areDecorationsEnabled()} ${decorationOpacity()} ${currentDecoration()} ${isClickSoundEnabled()} ${clickVolume()}`;
+  return `${readTheme()} ${isLoggingEnabled()} ${areShortcutsEnabled()} ${areDecorationsEnabled()} ${decorationOpacity()} ${currentDecoration()} ${isClickSoundEnabled()} ${clickVolume()} ${rememberLineLengthChoice()}`;
 }
 
 /** Header button that opens the app's settings. Each one applies as it's changed. */
@@ -112,6 +115,11 @@ function SettingsList({ onNavigate }: { onNavigate: () => void }) {
   const [opacity, setOpacity] = usePersistedState(DECORATION_OPACITY_KEY, 1);
   const [sound, setSound] = usePersistedState(CLICK_SOUND_KEY, true);
   const [volume, setVolume] = usePersistedState(CLICK_VOLUME_KEY, 1);
+  const [rememberLength, setRememberLength] = useState(
+    () => rememberLineLengthChoice() === true,
+  );
+  // The panel that saves it can't be used while this dialog is open.
+  const [savedLength, setSavedLength] = useState(rememberedLineLength);
 
   return (
     <div className="divide-y">
@@ -168,6 +176,32 @@ function SettingsList({ onNavigate }: { onNavigate: () => void }) {
           }}
           aria-labelledby="settings-shortcuts"
           aria-describedby="settings-shortcuts-hint"
+        />
+      </label>
+      {/* For people who always want the same max line length on subtitles.
+          The Edit panel asks the first time, and this is where to change
+          that answer. */}
+      <label className="flex cursor-pointer items-center justify-between gap-4 py-4">
+        <SettingText
+          id="settings-line-length"
+          hintId="settings-line-length-hint"
+          title="Line Length"
+          hint={
+            rememberLength && savedLength !== null
+              ? `Remember the subtitles' max line length? Saved: ${savedLength} characters.`
+              : "Remember the subtitles' max line length?"
+          }
+        />
+        <Switch
+          checked={rememberLength}
+          onCheckedChange={(on) => {
+            setRememberLength(on);
+            setRememberLineLength(on);
+            // Switching it off forgets the length too.
+            if (!on) setSavedLength(null);
+          }}
+          aria-labelledby="settings-line-length"
+          aria-describedby="settings-line-length-hint"
         />
       </label>
       <div className="space-y-3 py-4">
