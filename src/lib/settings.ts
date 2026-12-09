@@ -132,3 +132,65 @@ export function isLoggingEnabled(): boolean {
     return true;
   }
 }
+
+/**
+ * Where the answer to "Remember this max line length?" is saved, as JSON
+ * `true` or `false`. Nothing saved means the question hasn't been answered
+ * yet, so the Edit panel asks the first time a length is applied.
+ */
+export const REMEMBER_LINE_LENGTH_KEY = "lrc.notnick.io:remember-line-length";
+/** Where the remembered max line length is saved, as a JSON number. */
+export const LINE_LENGTH_KEY = "lrc.notnick.io:line-length";
+/** The box takes three digits. */
+const LINE_LENGTH_MAX = 999;
+
+/** True or false once answered (here or in Settings); null until then. */
+export function rememberLineLengthChoice(): boolean | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const stored = window.localStorage.getItem(REMEMBER_LINE_LENGTH_KEY);
+    if (stored === "true") return true;
+    if (stored === "false") return false;
+  } catch {
+    // Storage may be unavailable, and then nothing is remembered.
+  }
+  return null;
+}
+
+/** Saves the answer. Saying no also forgets any length saved before. */
+export function setRememberLineLength(remember: boolean) {
+  try {
+    window.localStorage.setItem(
+      REMEMBER_LINE_LENGTH_KEY,
+      JSON.stringify(remember),
+    );
+    if (!remember) window.localStorage.removeItem(LINE_LENGTH_KEY);
+  } catch {
+    // Ignore storage failures.
+  }
+  announceSettingsChange();
+}
+
+/** The max line length to start the Edit panel with, if one is remembered. */
+export function rememberedLineLength(): number | null {
+  if (rememberLineLengthChoice() !== true) return null;
+  try {
+    const saved = Number(window.localStorage.getItem(LINE_LENGTH_KEY));
+    // Nothing saved reads as 0, which is out of range like any other junk.
+    return Number.isInteger(saved) && saved >= 1 && saved <= LINE_LENGTH_MAX
+      ? saved
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Saves the max line length, for the next time the Edit panel opens. */
+export function saveLineLength(length: number) {
+  try {
+    window.localStorage.setItem(LINE_LENGTH_KEY, JSON.stringify(length));
+  } catch {
+    // Ignore storage failures.
+  }
+  announceSettingsChange();
+}
