@@ -25,7 +25,7 @@ function daysOnRecord(firstDate: string | null): number {
 
 /**
  * The downloads on record, as a row of numbers and then charts: per day, by
- * hour, by file type and by where the lyrics came from.
+ * hour and by file type.
  */
 export function UsageOverview({
   stats,
@@ -82,24 +82,13 @@ export function UsageOverview({
 
       <div className="grid gap-4 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <HoursChart hours={stats.hours} />
-        <div className="grid gap-4">
-          <ShareBar
-            title="File type"
-            parts={[
-              { label: ".lrc lyrics", value: stats.formats.lrc },
-              { label: ".srt subtitles", value: stats.formats.srt },
-            ]}
-          />
-          <ShareBar
-            title="Where the lyrics came from"
-            parts={[
-              { label: "Synced in the app", value: stats.sources.sync },
-              { label: "Saved from the editor", value: stats.sources.editor },
-              { label: "Uploaded an .lrc", value: stats.sources.upload },
-              { label: "Converted on Discord", value: stats.sources.discord },
-            ]}
-          />
-        </div>
+        <ShareBar
+          title="File type"
+          parts={[
+            { label: ".srt subtitles", value: stats.formats.srt },
+            { label: ".lrc lyrics", value: stats.formats.lrc },
+          ]}
+        />
       </div>
     </div>
   );

@@ -17,9 +17,10 @@ const MIN_LABELLED_SHARE = 0.18;
 export type SharePart = { label: string; value: number };
 
 /**
- * One whole split into its parts: a bar with each part's share, and a list
- * underneath with every name, count and share. The list is what carries the
- * numbers, so nothing depends on telling the colours apart.
+ * One whole split into its parts: the whole as a big number, a bar with each
+ * part's share, and a list underneath with every name, count and share. The
+ * list is what carries the numbers, so nothing depends on telling the colours
+ * apart.
  */
 export function ShareBar({
   title,
@@ -47,10 +48,20 @@ export function ShareBar({
         <p className="mt-1 text-sm text-muted-foreground">{description}</p>
       )}
 
+      <p className="mt-4 text-4xl font-black tracking-tight tabular-nums">
+        {formatCount(total)}
+      </p>
+      <p className="mt-1 text-sm text-muted-foreground">
+        {total === 1 ? "File saved" : "Files saved"} in all
+      </p>
+
+      {/* Pinned to the bottom, so the card fills the height of the chart
+          beside it without a gap under the list. */}
+      <div className="mt-auto pt-6" />
       <div
         role="img"
         aria-label={total === 0 ? "No downloads yet" : summary}
-        className="mt-5 flex h-7 gap-0.5"
+        className="flex h-10 gap-0.5"
       >
         {total === 0 ? (
           <div className="flex-1 rounded-sm bg-muted" />
@@ -79,9 +90,9 @@ export function ShareBar({
         )}
       </div>
 
-      <ul className="mt-5 grid gap-2.5 text-sm">
+      <ul className="mt-4 grid divide-y text-sm">
         {parts.map((part, index) => (
-          <li key={part.label} className="flex items-center gap-2.5">
+          <li key={part.label} className="flex items-center gap-2.5 py-3 last:pb-0">
             <span
               aria-hidden
               className={cn("size-2.5 shrink-0 rounded-[3px]", PART_COLORS[index])}

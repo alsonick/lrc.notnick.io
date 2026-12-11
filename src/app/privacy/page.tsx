@@ -82,8 +82,8 @@ export default function Page() {
               Usage
             </Link>{" "}
             page are made from these statistics. They only show totals: how
-            many files were saved each day and hour, of which type, and how the
-            lyrics got there. No file name, or anything about you, is shown.
+            many files were saved each day and hour, and of which type. No file
+            name, or anything about you, is shown.
           </p>
         </Section>
 

@@ -4,7 +4,6 @@
  * the server and doesn't know the visitor's time zone.
  */
 
-import type { DownloadSource } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import type { DownloadFormat } from "@/lib/session-log";
 
@@ -27,8 +26,6 @@ export type UsageStats = {
   /** Downloads in each hour of the day (UTC), from midnight. Always 24 long. */
   hours: number[];
   formats: Record<DownloadFormat, number>;
-  /** The site's sources, plus files converted by the Discord bot. */
-  sources: Record<DownloadSource, number>;
   /** The day with the most downloads ever, or null when there are none. */
   busiestDay: DailyCount | null;
 };
@@ -74,7 +71,7 @@ export async function getUsageStats(): Promise<UsageStats | null> {
         ORDER BY 2 DESC, 1 DESC
         LIMIT 1`,
       db.download.groupBy({
-        by: ["format", "source"],
+        by: ["format"],
         _count: { _all: true },
       }),
       db.download.aggregate({ _min: { createdAt: true } }),
@@ -95,17 +92,10 @@ export async function getUsageStats(): Promise<UsageStats | null> {
     for (const row of perHour) hours[row.hour] = row.count;
 
     const formats: Record<DownloadFormat, number> = { lrc: 0, srt: 0 };
-    const sources: Record<DownloadSource, number> = {
-      sync: 0,
-      editor: 0,
-      upload: 0,
-      discord: 0,
-    };
     let total = 0;
     for (const group of groups) {
       const count = group._count._all;
       formats[group.format] += count;
-      sources[group.source] += count;
       total += count;
     }
 
@@ -116,7 +106,6 @@ export async function getUsageStats(): Promise<UsageStats | null> {
       daily,
       hours,
       formats,
-      sources,
       busiestDay: busiest[0] ?? null,
     };
   } catch (error) {
