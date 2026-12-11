@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Mail } from "react-feather";
 
 import { ChannelCarousel } from "@/components/channel-carousel";
+import { DiscordBotInvite } from "@/components/discord-bot-invite";
 import { RequestsServed } from "@/components/requests-served";
 import { ReviewForm } from "@/components/review-form";
 import { buttonVariants } from "@/components/ui/button";
@@ -56,7 +57,8 @@ export default async function Page() {
         <p className="mt-3 text-base leading-relaxed text-muted-foreground">
           {SITE_NAME} is free and runs right in your browser, with nothing to
           install or sign up for. Here are some of the channels that use it to
-          synchronize their lyrics, and how much it gets used.
+          synchronize their lyrics, and how much it gets used, updated every
+          minute.
         </p>
       </header>
 
@@ -106,6 +108,9 @@ export default async function Page() {
           <UsageOverview stats={stats} className="mt-6" />
         </section>
       )}
+
+      {/* Spaced like a card in the grid above, so it reads as the next row. */}
+      <DiscordBotInvite className="mt-4" />
 
       <section className="mt-12 sm:mt-16">
         {/* Styled like the page's heading, one size down. */}
