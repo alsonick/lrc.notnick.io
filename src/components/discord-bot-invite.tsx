@@ -39,7 +39,7 @@ export function DiscordBotInvite({ className }: { className?: string }) {
           id="discord-bot-heading"
           className="text-xl font-black tracking-tight sm:text-2xl"
         >
-          Discord Alternative
+          Discord
         </h2>
         <p className="mt-1.5 text-base leading-relaxed text-pretty text-white/90">
           Add our bot to your server and turn .lrc files into .srt subtitles
