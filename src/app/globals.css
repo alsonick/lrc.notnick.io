@@ -356,10 +356,11 @@
 
     /* Hover only where there is a real pointer, so a tap doesn't leave the
        icon stuck at the larger size. Charts are drawn as one big svg, so
-       anything inside one is left out: it's a chart, not an icon. */
+       anything inside one is left out: it's a chart, not an icon. The logo
+       stays still too, as it's the brand mark rather than an icon. */
     @media (hover: hover) {
-      :is(a, button, [role="button"], [role="combobox"], [role^="menuitem"], [role="option"]):hover svg:not([data-slot="chart"] *),
-      svg:not([data-slot="chart"] *):hover {
+      :is(a, button, [role="button"], [role="combobox"], [role^="menuitem"], [role="option"]):hover svg:not([data-slot="chart"] *, [data-slot="logo"]),
+      svg:not([data-slot="chart"] *, [data-slot="logo"]):hover {
         transform: scale(1.15);
       }
     }
