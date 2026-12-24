@@ -26,7 +26,7 @@ import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { ExportPanel } from "@/components/export/export-panel";
 import { FinishDialog } from "@/components/export/finish-dialog";
-import { Keycap } from "@/components/keycap";
+import { Key, Keycap } from "@/components/keycap";
 import { LyricRow, type LineState } from "@/components/sync/lyric-row";
 import { ToolbarButton } from "@/components/sync/toolbar-button";
 import { ToolbarSwitch } from "@/components/sync/toolbar-switch";
@@ -38,7 +38,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Kbd } from "@/components/ui/kbd";
 import {
   Tooltip,
   TooltipContent,
@@ -56,6 +55,7 @@ import { downloadTextFile, stripExtension } from "@/lib/file";
 import {
   buildLrcFile,
   clearStamps,
+  expandRepeats,
   findEndStamp,
   formatClock,
   isLyric,
@@ -108,6 +108,8 @@ type Props = {
   onLinesChange: (next: LyricLine[]) => void;
   audio: AudioSource | null;
   onPickAudio: () => void;
+  /** Goes back to the stopwatch, for a file the browser can't play. */
+  onRemoveAudio: () => void;
   onEditor: () => void;
 };
 
@@ -121,6 +123,7 @@ export function SyncSession({
   onLinesChange,
   audio,
   onPickAudio,
+  onRemoveAudio,
   onEditor,
 }: Props) {
   const [volume, setVolume] = usePersistedState<number>(
@@ -470,6 +473,8 @@ export function SyncSession({
         case "ArrowDown":
         case "ArrowRight":
           event.preventDefault();
+          // A held key repeats, which would stamp line after line.
+          if (event.repeat) return;
           if (isPlaying) nextLine();
           else togglePlayback();
           return;
@@ -482,6 +487,7 @@ export function SyncSession({
         case "p":
         case "P":
           event.preventDefault();
+          if (event.repeat) return;
           togglePlayback();
           return;
       }
@@ -549,7 +555,7 @@ export function SyncSession({
 
   /** Puts edits from the export panel into the lyrics, with a toast to undo. */
   function applyEdits(text: string) {
-    const next = trimBlankEdges(parseLyrics(text));
+    const next = trimBlankEdges(parseLyrics(expandRepeats(text)));
     if (serializeLyrics(next) === serializeLyrics(lines)) return;
     const before = lines;
     onLinesChange(next);
@@ -655,7 +661,17 @@ export function SyncSession({
               className="mb-4 flex items-center gap-2 rounded-md bg-rose-500/20 px-3 py-2 text-sm text-rose-100 ring-1 ring-rose-400/40"
             >
               <AlertTriangle aria-hidden className="size-4 shrink-0" />
-              {clock.error}
+              <span className="min-w-0 flex-1">{clock.error}</span>
+              {/* The file never loaded, so START can't be pressed. */}
+              {audio && !clock.ready ? (
+                <button
+                  type="button"
+                  onClick={onRemoveAudio}
+                  className="shrink-0 rounded-sm font-medium underline underline-offset-3 outline-none hover:text-white focus-visible:ring-2 focus-visible:ring-white"
+                >
+                  Use the stopwatch
+                </button>
+              ) : null}
             </p>
           ) : null}
           <ol className="space-y-0.5">
@@ -865,16 +881,16 @@ export function SyncSession({
       {shortcuts ? (
         <p className="mt-3 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
           <span>
-            <Keycap pressed={pressedKeycaps.has("Enter")}>Enter</Keycap> /{" "}
-            <Keycap pressed={pressedKeycaps.has("Space")}>Space</Keycap> next
+            <Keycap name="Enter" pressed={pressedKeycaps.has("Enter")} /> /{" "}
+            <Keycap name="Space" pressed={pressedKeycaps.has("Space")} /> next
             line
           </span>
           <span>
-            <Keycap pressed={pressedKeycaps.has("Backspace")}>Backspace</Keycap>{" "}
+            <Keycap name="Backspace" pressed={pressedKeycaps.has("Backspace")} />{" "}
             undo last line
           </span>
           <span>
-            <Keycap pressed={pressedKeycaps.has("P")}>P</Keycap> play / pause
+            <Keycap name="P" pressed={pressedKeycaps.has("P")} /> play / pause
           </span>
         </p>
       ) : (
@@ -940,7 +956,7 @@ export function SyncSession({
           Then, as each line begins,{" "}
           {shortcuts ? (
             <>
-              press <Kbd>Enter</Kbd> or <Kbd>Space</Kbd> (or click{" "}
+              press <Key name="Enter" /> or <Key name="Space" /> (or click{" "}
               <strong>Next Line</strong>)
             </>
           ) : (
@@ -974,8 +990,8 @@ export function SyncSession({
           <p>
             {shortcuts ? (
               <>
-                Press <Kbd>Enter</Kbd> or <Kbd>Space</Kbd> the moment each
-                line begins. Too late? <Kbd>Backspace</Kbd> undoes the last
+                Press <Key name="Enter" /> or <Key name="Space" /> the moment each
+                line begins. Too late? <Key name="Backspace" /> undoes the last
                 line
                 {clock.usingAudio
                   ? " and rewinds a little, so you can try again."
@@ -999,7 +1015,7 @@ export function SyncSession({
             {shortcuts ? (
               <>
                 {" "}
-                (or <Kbd>P</Kbd>)
+                (or <Key name="P" />)
               </>
             ) : null}{" "}
             to pick up where you left off.

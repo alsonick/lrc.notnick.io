@@ -365,7 +365,7 @@
       }
     }
 
-    /* Pressing sinks the icon, releasing springs it back (the header logo). */
+    /* Pressing sinks the icon, releasing springs it back (the header and footer logos). */
     .press-bounce:active svg {
       transform: scale(0.85);
       transition-duration: 300ms;

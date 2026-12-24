@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import { SyncSession } from "@/components/sync/sync-session";
 import { buttonVariants } from "@/components/ui/button";
 import {
+  expandRepeats,
   isLyric,
   parseLyrics,
   serializeLyrics,
@@ -27,7 +28,7 @@ import {
  */
 export function Synchronizer({ initialText }: { initialText: string }) {
   const [lines, setLines] = useState<LyricLine[]>(() =>
-    trimBlankEdges(parseLyrics(initialText)),
+    trimBlankEdges(parseLyrics(expandRepeats(initialText))),
   );
   const audio = useAudioSource();
   const router = useRouter();
@@ -73,6 +74,7 @@ export function Synchronizer({ initialText }: { initialText: string }) {
         onLinesChange={setLines}
         audio={audio}
         onPickAudio={() => fileInputRef.current?.click()}
+        onRemoveAudio={() => setAudioFile(null)}
         onEditor={() => router.push("/")}
       />
     </div>

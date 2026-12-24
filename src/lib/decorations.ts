@@ -228,6 +228,8 @@ function snow(onReady: () => void) {
     script.addEventListener("load", () => {
       if (!snowWanted) removeSnow();
     });
+    // A tag that failed never loads again, so the next try needs a new one.
+    script.addEventListener("error", () => script?.remove());
     document.body.appendChild(script);
   }
   let told = false;

@@ -4,28 +4,38 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   Activity,
+  ChevronDown,
   ChevronsDown,
   ChevronsUp,
   Code,
   Compass,
   Copy,
   Download,
+  FileText,
   RotateCcw,
   Scissors,
   Tag,
   Type,
+  Upload,
 } from "react-feather";
 import { toast } from "sonner";
 
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { FindReplace } from "@/components/editor/find-replace";
+import { readLrcFile } from "@/components/export/file-drop";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Textarea } from "@/components/ui/textarea";
 import { WalkthroughHint } from "@/components/walkthrough/walkthrough-hint";
 import { UNDO_TOAST_MS } from "@/lib/constants";
 import { downloadTextFile, stripExtension } from "@/lib/file";
 import {
-  buildLrcFile,
+  buildLrcFileFromText,
   changeCase,
   countSyncable,
   countSynced,
@@ -39,6 +49,7 @@ import {
 import {
   setLyricsText,
   setOriginalCase,
+  takeEditorSnapshot,
   useAudioSource,
   useHydrated,
   useLyricsText,
@@ -46,6 +57,7 @@ import {
 } from "@/lib/lyrics-store";
 import { replaceWords } from "@/lib/replace";
 import { reportDownload } from "@/lib/report-download";
+import { buildSrtFile, lrcToSrtCues } from "@/lib/srt";
 import {
   completeWalkthroughStep,
   openWalkthrough,
@@ -139,6 +151,7 @@ export function LyricsEditor() {
   const stripSectionsRef = useRef<HTMLButtonElement>(null);
   const stripParenthesesRef = useRef<HTMLButtonElement>(null);
   const synchronizeRef = useRef<HTMLButtonElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   // The example's lyrics start at the top, wherever the box was scrolled to.
   useEffect(() => {
@@ -221,24 +234,84 @@ export function LyricsEditor() {
     }
   }
 
-  function download() {
-    const base = stripExtension(audio?.name ?? "lyrics") || "lyrics";
-    downloadTextFile(`${base}.lrc`, buildLrcFile(parseLyrics(text)));
+  /** Saved files are named after the song, when one is loaded. */
+  const fileBase = stripExtension(audio?.name ?? "lyrics") || "lyrics";
+
+  function downloadLrc() {
+    const filename = `${fileBase}.lrc`;
+    // From the text itself, so a repeated line keeps all its timestamps.
+    downloadTextFile(filename, buildLrcFileFromText(text));
     reportDownload({
       format: "lrc",
-      filename: `${base}.lrc`,
+      filename,
       lines: stats.lines,
       source: "editor",
       audio,
     });
-    toast.success(`Saved ${base}.lrc`);
+    toast.success(`Saved ${filename}`);
+  }
+
+  function downloadSrt() {
+    const filename = `${fileBase}.srt`;
+    const cues = lrcToSrtCues(text, audio?.duration ?? null);
+    if (cues.length === 0) {
+      toast.error("There are no subtitles to save. Check the timestamps.");
+      return;
+    }
+    downloadTextFile(
+      filename,
+      buildSrtFile(cues),
+      "application/x-subrip;charset=utf-8",
+    );
+    reportDownload({
+      format: "srt",
+      filename,
+      lines: cues.length,
+      source: "editor",
+      audio,
+    });
+    toast.success(`Saved ${filename}`);
+  }
+
+  /**
+   * The text just as it is in the editor. Not reported like the others, as
+   * the log only knows .lrc and .srt files.
+   */
+  function downloadTxt() {
+    const filename = `${fileBase}.txt`;
+    downloadTextFile(filename, text);
+    toast.success(`Saved ${filename}`);
+  }
+
+  /** Puts a file's lyrics in the editor, in place of what's there. */
+  async function load(file: File) {
+    const result = await readLrcFile(file);
+    if ("error" in result) {
+      toast.error(result.error);
+      return;
+    }
+    const before = takeEditorSnapshot();
+    setLyricsText(result.text);
+    // The old lyrics' casing has nothing to do with the new ones.
+    setOriginalCase(null);
+    textareaRef.current?.scrollTo({ top: 0 });
+    toast.success(`Loaded ${file.name}`, {
+      action: {
+        label: "Undo",
+        onClick: () => {
+          setLyricsText(before.text);
+          setOriginalCase(before.originalCase);
+        },
+      },
+      duration: UNDO_TOAST_MS,
+    });
   }
 
   return (
     <div className="mx-auto w-full max-w-5xl px-4 py-6 sm:py-10">
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">
+          <h1 className="text-3xl font-bold tracking-tight">
             Free Online LRC Generator
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
@@ -282,7 +355,7 @@ export function LyricsEditor() {
             }
           >
             <Tag aria-hidden />
-            Strip tags
+            Remove tags
           </Button>
           <Button
             variant="outline"
@@ -300,7 +373,7 @@ export function LyricsEditor() {
             title="Remove asides in parentheses, like (Let's go)"
           >
             <Code aria-hidden />
-            Strip ()
+            Strip
           </Button>
           <Button
             variant="outline"
@@ -350,6 +423,60 @@ export function LyricsEditor() {
             <RotateCcw aria-hidden />
             Reset
           </Button>
+          {/* As wide as the toolbar, so it's always a row of its own. */}
+          <div className="flex w-full items-center gap-2">
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".lrc,.txt"
+              hidden
+              onChange={(event) => {
+                const file = event.target.files?.[0];
+                // Cleared, so picking the same file again still loads it.
+                event.target.value = "";
+                if (file) void load(file);
+              }}
+            />
+            {/* Off during the walkthrough, which puts the visitor's own lyrics
+                back when it ends and would drop what was loaded. */}
+            <Button
+              variant="outline"
+              disabled={!hydrated || walkthrough !== null}
+              onClick={() => fileInputRef.current?.click()}
+              title="Open an .lrc file in the editor"
+            >
+              <Upload aria-hidden />
+              Load .lrc
+            </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                disabled={empty}
+                render={<Button variant="outline" />}
+              >
+                <FileText aria-hidden />
+                Export
+                <ChevronDown aria-hidden />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start" className="w-44">
+                <DropdownMenuItem onClick={downloadTxt}>
+                  Text (.txt)
+                </DropdownMenuItem>
+                {/* Greyed out until a line is synced, like Download .lrc. */}
+                <DropdownMenuItem
+                  disabled={stats.synced === 0}
+                  onClick={downloadLrc}
+                >
+                  Synced lyrics (.lrc)
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  disabled={stats.synced === 0}
+                  onClick={downloadSrt}
+                >
+                  Subtitles (.srt)
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
         </div>
 
         <Textarea
@@ -379,7 +506,7 @@ export function LyricsEditor() {
             <Button
               variant="outline"
               disabled={stats.synced === 0}
-              onClick={download}
+              onClick={downloadLrc}
             >
               <Download aria-hidden />
               Download .lrc
@@ -399,19 +526,21 @@ export function LyricsEditor() {
         </div>
       </div>
 
-      <div className="mt-3 flex justify-start">
+      <div className="mt-4 flex items-center gap-3">
         {/* Pulses, so a first-time visitor spots it. */}
         <Button
-          variant="ghost"
-          size="sm"
+          variant="outline"
           disabled={!hydrated || walkthrough !== null}
           onClick={openWalkthrough}
-          title="A guided tour of the site, with an example song"
-          className="text-muted-foreground motion-safe:animate-[walkthrough-beacon_2s_ease-out_infinite] disabled:animate-none"
+          aria-describedby="walkthrough-about"
+          className="shadow-xs motion-safe:animate-[walkthrough-beacon_2s_ease-out_infinite] disabled:animate-none"
         >
-          <Compass aria-hidden />
+          <Compass aria-hidden className="text-green-700 dark:text-primary" />
           Walkthrough
         </Button>
+        <p id="walkthrough-about" className="text-sm text-muted-foreground">
+          New here? Take a guided tour.
+        </p>
       </div>
 
       <WalkthroughHint
@@ -447,7 +576,7 @@ export function LyricsEditor() {
         anchor={stripParenthesesRef}
         align="start"
         title="Strip asides"
-        clickTarget="Strip ()"
+        clickTarget="Strip"
         next="Skip"
       >
         <p>

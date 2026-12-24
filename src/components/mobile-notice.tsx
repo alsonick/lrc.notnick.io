@@ -34,9 +34,6 @@ function MobileNotice() {
       <h1 className="text-xl font-semibold tracking-tight">
         Sorry, this screen size isn&apos;t supported.
       </h1>
-      <p className="mt-2 max-w-xs text-sm text-muted-foreground">
-        Open this page on a larger screen to edit and sync lyrics.
-      </p>
     </div>
   );
 }

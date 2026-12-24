@@ -5,6 +5,7 @@ import { ChannelCarousel } from "@/components/channel-carousel";
 import { DiscordBotInvite } from "@/components/discord-bot-invite";
 import { RequestsServed } from "@/components/requests-served";
 import { ReviewForm } from "@/components/review-form";
+import { Reviews } from "@/components/reviews";
 import { buttonVariants } from "@/components/ui/button";
 import { UsageOverview } from "@/components/usage/usage-overview";
 import { SITE_NAME } from "@/lib/constants";
@@ -111,6 +112,16 @@ export default async function Page() {
 
       {/* Spaced like a card in the grid above, so it reads as the next row. */}
       <DiscordBotInvite className="mt-4" />
+
+      <section aria-labelledby="reviews-heading" className="mt-12 sm:mt-16">
+        <h2
+          id="reviews-heading"
+          className="text-2xl font-black tracking-tight sm:text-3xl"
+        >
+          Reviews
+        </h2>
+        <Reviews className="mt-6" />
+      </section>
 
       <section className="mt-12 sm:mt-16">
         {/* Styled like the page's heading, one size down. */}

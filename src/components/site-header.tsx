@@ -124,15 +124,15 @@ type Step = {
   body: ReactNode;
 };
 
+/** Kept to two lines each, all about the same length, so the whole dialog fits without scrolling. */
 const STEPS: Step[] = [
   {
     icon: Clipboard,
     title: "Paste your lyrics",
     body: (
       <>
-        Copy them from anywhere and paste them in.{" "}
-        <strong>Strip sections</strong> and <strong>Strip tags</strong> clear
-        out headers like [Chorus] and any old time stamps.
+        <strong>Strip sections</strong> and <strong>Remove tags</strong> clear
+        out headers like [Chorus] and old time stamps.
       </>
     ),
   },
@@ -141,9 +141,8 @@ const STEPS: Step[] = [
     title: "Load your song",
     body: (
       <>
-        Click <strong>Synchronize</strong>, then <strong>Audio</strong> to pick
-        a file. No file? START runs a stopwatch so you can sync to music
-        playing in another app.
+        Click <strong>Synchronize</strong>, then <strong>Audio</strong>. No
+        file? Use the stopwatch and play it elsewhere.
       </>
     ),
   },
@@ -152,9 +151,8 @@ const STEPS: Step[] = [
     title: "Stamp each line",
     body: (
       <>
-        Press <strong>START</strong>, then hit <strong>Next Line</strong> (or
-        Space) as each line is sung. The dropdowns add a countdown or shift
-        stamps a little earlier.
+        Press <strong>START</strong>, then hit <strong>Next Line</strong> or
+        the Space key just as each line is sung.
       </>
     ),
   },
@@ -163,8 +161,8 @@ const STEPS: Step[] = [
     title: "Fix a mistake",
     body: (
       <>
-        Pause and click the dot in front of a line to clear it and the ones
-        after it. Playback rewinds up to two seconds so you can try it again.
+        Pause and click the dot in front of a line to redo it and all the
+        ones after it.
       </>
     ),
   },
@@ -173,19 +171,20 @@ const STEPS: Step[] = [
     title: "Save the file",
     body: (
       <>
-        Hit <strong>Done</strong>, then <strong>Edit</strong> to polish and
-        save as .lrc or .srt, or <strong>Cancel</strong> to download the .lrc.
-        Give it your audio&apos;s name so players find it.
+        Hit <strong>Done</strong>, then <strong>Edit</strong> to save as .lrc
+        or .srt, or <strong>Cancel</strong> to just download the
+        .lrc.
       </>
     ),
   },
 ];
 
+/** Short names, so they fit two to a row. */
 const SHORTCUTS: { keys: string[]; action: string }[] = [
-  { keys: ["Enter", "Space"], action: "Next line (or start)" },
-  { keys: ["Backspace"], action: "Undo last line" },
+  { keys: ["Enter", "Space"], action: "Next line" },
+  { keys: ["Backspace"], action: "Undo line" },
   { keys: ["P"], action: "Play or pause" },
-  { keys: ["↑", "↓"], action: "Undo / next line" },
+  { keys: ["↑", "↓"], action: "Undo / next" },
 ];
 
 /** The keycap in the list below that each key lights up. */
@@ -272,9 +271,7 @@ function ShortcutList() {
           <dt className="text-muted-foreground">{shortcut.action}</dt>
           <dd className="flex shrink-0 items-center gap-1">
             {shortcut.keys.map((key) => (
-              <Keycap key={key} pressed={pressed.has(key)}>
-                {key}
-              </Keycap>
+              <Keycap key={key} name={key} pressed={pressed.has(key)} />
             ))}
           </dd>
         </div>
@@ -294,10 +291,10 @@ function HelpDialog() {
       </DialogTrigger>
       <DialogContent
         showCloseButton={false}
-        className="max-h-[calc(100dvh-2rem)] gap-0 overflow-y-auto p-0 sm:max-w-xl"
+        className="max-h-[calc(100dvh-2rem)] gap-0 overflow-y-auto p-0 sm:max-w-md"
       >
-        {/* Rendered first so it is the initial focus target; otherwise the
-            dialog scrolls down to the "Got it" button on open. */}
+        {/* Rendered first so it takes focus, and the dialog opens at the top
+            when the window is too short for all of it. */}
         <DialogClose
           render={
             <Button
@@ -310,21 +307,14 @@ function HelpDialog() {
           <X aria-hidden />
           <span className="sr-only">Close</span>
         </DialogClose>
-        <div className="border-b bg-muted/40 px-6 pt-5 pr-12 pb-4">
-          <DialogHeader>
-            <div className="flex items-center gap-3">
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-primary">
-                <Activity aria-hidden className="size-5" />
-              </span>
-              <DialogTitle className="text-lg">How to make an LRC file</DialogTitle>
-            </div>
-          </DialogHeader>
-        </div>
+        <DialogHeader className="border-b p-4 pr-12">
+          <DialogTitle>How to make an LRC file</DialogTitle>
+        </DialogHeader>
 
-        <ol className="space-y-4 px-6 py-5">
+        <ol className="space-y-3 p-4">
           {STEPS.map((step, index) => (
-            <li key={step.title} className="flex gap-4">
-              <span className="relative flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary">
+            <li key={step.title} className="flex gap-3">
+              <span className="relative mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary">
                 <step.icon aria-hidden className="size-4" />
                 <span
                   aria-hidden
@@ -333,9 +323,9 @@ function HelpDialog() {
                   {index + 1}
                 </span>
               </span>
-              <div className="space-y-1 pt-1">
+              <div className="min-w-0">
                 <p className="font-medium text-foreground">{step.title}</p>
-                <p className="text-sm leading-relaxed text-muted-foreground">
+                <p className="text-sm text-muted-foreground">
                   {step.body}
                 </p>
               </div>
@@ -343,15 +333,11 @@ function HelpDialog() {
           ))}
         </ol>
 
-        <div className="border-t bg-muted/40 px-6 py-4">
+        <div className="border-t bg-muted/40 p-4">
           <p className="mb-3 text-xs font-medium tracking-wide text-muted-foreground uppercase">
             Keyboard shortcuts
           </p>
           <ShortcutList />
-        </div>
-
-        <div className="flex justify-end border-t px-6 py-4">
-          <DialogClose render={<Button />}>Got it</DialogClose>
         </div>
       </DialogContent>
     </Dialog>

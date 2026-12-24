@@ -2,7 +2,7 @@
 
 import { toast } from "sonner";
 
-/** A colour on the Assets page. Clicking the swatch copies its hex code. */
+/** A colour on the Branding page. Clicking the swatch copies its hex code. */
 export function ColorSwatch({ name, hex }: { name: string; hex: string }) {
   async function copy() {
     try {

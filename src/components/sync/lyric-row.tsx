@@ -200,6 +200,9 @@ function LineEditor({
   }, []);
 
   function onKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
+    // Enter and Escape also pick or drop a word while typing Japanese, say.
+    // Safari only tells by the key code, 229.
+    if (event.nativeEvent.isComposing || event.keyCode === 229) return;
     if (event.key === "Enter") {
       event.preventDefault();
       finish(true);

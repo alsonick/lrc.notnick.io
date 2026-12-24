@@ -79,6 +79,44 @@ export function parseLyrics(text: string): LyricLine[] {
   });
 }
 
+/**
+ * Gives every line one time tag. A line with several (a repeated chorus)
+ * becomes one line per tag, each put where it's sung, since `parseLyrics`
+ * would keep the first and drop the rest. Other text is returned untouched.
+ */
+export function expandRepeats(text: string): string {
+  const out: { line: string; time: number | null }[] = [];
+  const repeats: { line: string; time: number }[] = [];
+  for (const line of toLines(text)) {
+    const prefix = LEADING_TIME_TAGS_RE.exec(line)?.[0] ?? "";
+    const times = Array.from(prefix.matchAll(TIME_TAG_GLOBAL_RE), (match) =>
+      tagToSeconds(match[1], match[2], match[3]),
+    ).sort((a, b) => a - b);
+    if (times.length < 2) {
+      out.push({ line, time: times[0] ?? null });
+      continue;
+    }
+    const [first, ...rest] = times.map((time) => ({
+      line: `[${formatTime(time)}]${line.slice(prefix.length)}`,
+      time,
+    }));
+    out.push(first);
+    repeats.push(...rest);
+  }
+  if (repeats.length === 0) return text;
+
+  repeats.sort((a, b) => a.time - b.time);
+  for (const repeat of repeats) {
+    let at = out.findIndex(
+      ({ time }) => time !== null && time > repeat.time,
+    );
+    // Sung last: after every timed line, but before any still without a time.
+    if (at === -1) at = out.findLastIndex(({ time }) => time !== null) + 1;
+    out.splice(at, 0, repeat);
+  }
+  return out.map(({ line }) => line).join("\n");
+}
+
 function lineToLrc(line: LyricLine): string {
   return line.time === null
     ? line.text

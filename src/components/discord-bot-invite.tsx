@@ -43,8 +43,7 @@ export function DiscordBotInvite({ className }: { className?: string }) {
         </h2>
         <p className="mt-1.5 text-base leading-relaxed text-pretty text-white/90">
           Add our bot to your server and turn .lrc files into .srt subtitles
-          in seconds, without leaving Discord. They’re ready for YouTube or
-          any video editor you use.
+          in seconds, without leaving Discord. They’re ready for the video editor you use.
         </p>
       </div>
 

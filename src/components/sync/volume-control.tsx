@@ -22,7 +22,8 @@ type Props = {
  * previous level so unmuting returns to it instead of blasting full volume.
  */
 export function VolumeControl({ volume, onVolumeChange }: Props) {
-  const lastAudible = useRef(1);
+  /** The level to go back to; full only when it was already muted on arrival. */
+  const lastAudible = useRef(volume || 1);
   const muted = volume === 0;
   const Icon = muted ? VolumeX : volume < 0.5 ? Volume1 : Volume2;
   const label = muted ? "Unmute" : "Mute";
@@ -56,6 +57,10 @@ export function VolumeControl({ volume, onVolumeChange }: Props) {
         <Slider
           value={volume}
           onValueChange={onVolumeChange}
+          // Where it's let go, so dragging to silence keeps the level before.
+          onValueCommitted={(level) => {
+            if (level > 0) lastAudible.current = level;
+          }}
           min={0}
           max={1}
           step={0.01}

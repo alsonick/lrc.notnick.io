@@ -45,6 +45,9 @@ export type Clock = {
   };
 };
 
+const UNPLAYABLE =
+  "Your browser can't play this audio file. Try an MP3, or sync with the stopwatch instead.";
+
 /**
  * `length` is the song's exact length in seconds, measured by decoding it,
  * when known. Playback stops there even if the browser thinks the file runs
@@ -80,6 +83,20 @@ export function useClock(
     const element = audioRef.current;
     if (element) element.volume = Math.min(1, Math.max(0, volume));
   }, [volume]);
+
+  // A song loaded before this page opened can be read (or fail) before React
+  // is listening for it, and the event never comes again. Catch up on it, or
+  // START would stay off for good.
+  useEffect(() => {
+    const element = audioRef.current;
+    if (!element) return;
+    if (element.error) {
+      setError(UNPLAYABLE);
+    } else if (element.readyState >= HTMLMediaElement.HAVE_METADATA) {
+      setDuration(element.duration);
+      setReady(true);
+    }
+  }, [audioUrl]);
 
   /** Whether the audio has reached the end of the song. */
   const isAtEnd = useCallback((element: HTMLAudioElement) => {
@@ -190,9 +207,7 @@ export function useClock(
     },
     onError: () => {
       setReady(false);
-      setError(
-        "Your browser can't play this audio file. Try an MP3, or sync with the stopwatch instead.",
-      );
+      setError(UNPLAYABLE);
     },
   };
 
