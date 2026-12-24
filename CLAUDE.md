@@ -35,7 +35,7 @@ A module-level external store (read through `useSyncExternalStore`) holds the ly
 
 ### Lyrics model (`src/lib/lrc.ts`)
 
-The editor text is the source of truth. Each line may start with `[mm:ss.xx]` tags. `parseLyrics` turns it into `LyricLine[]` (`{ text, time }`) and `serializeLyrics` turns it back. Note that `parseLyrics` keeps **only the first** leading tag on a line. Metadata lines (`[ar: …]`, `[offset: …]`) and blank lines are never stamped (`isLyric`). The cleanup transforms (`stripSections`, `stripTags`, `stripParentheses`, `changeCase`) return `{ text, count }`, and the editor offers Undo through a toast (`UNDO_TOAST_MS`).
+The editor text is the source of truth. Each line may start with `[mm:ss.xx]` tags. `parseLyrics` turns it into `LyricLine[]` (`{ text, time }`) and `serializeLyrics` turns it back. Note that `parseLyrics` keeps **only the first** leading tag on a line, so the synchronizer runs text through `expandRepeats` first, which gives a repeated line one line per tag. Metadata lines (`[ar: …]`, `[offset: …]`) and blank lines are never stamped (`isLyric`). The cleanup transforms (`stripSections`, `stripTags`, `stripParentheses`, `changeCase`) return `{ text, count }`, and the editor offers Undo through a toast (`UNDO_TOAST_MS`).
 
 ### Editor → Synchronize flow
 

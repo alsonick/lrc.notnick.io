@@ -52,8 +52,8 @@ ad-libs in brackets and a few stray lines from the page. The editor's toolbar
 gets rid of them:
 
 - **Strip sections** removes `[Verse 1]`, `[Chorus]` and other headers.
-- **Strip tags** removes `[mm:ss.xx]` time tags and metadata lines.
-- **Strip ()** removes asides in parentheses, such as `(Let's go)`.
+- **Remove tags** removes `[mm:ss.xx]` time tags and metadata lines.
+- **Strip** removes asides in parentheses, such as `(Let's go)`.
 - **lowercase** and **UPPERCASE** change the case. **Original** puts it back.
 
 Each of these shows a toast with an Undo button, so nothing is a one-way

@@ -160,24 +160,6 @@ function SettingsList({ onNavigate }: { onNavigate: () => void }) {
           aria-describedby="settings-log-hint"
         />
       </label>
-      {/* For speech input, where a stray word would otherwise press a key. */}
-      <label className="flex cursor-pointer items-center justify-between gap-4 py-4">
-        <SettingText
-          id="settings-shortcuts"
-          hintId="settings-shortcuts-hint"
-          title="Shortcuts"
-          hint="Enable keyboard shortcuts?"
-        />
-        <Switch
-          checked={shortcuts}
-          onCheckedChange={(on) => {
-            setShortcuts(on);
-            announceSettingsChange();
-          }}
-          aria-labelledby="settings-shortcuts"
-          aria-describedby="settings-shortcuts-hint"
-        />
-      </label>
       {/* For people who always want the same max line length on subtitles.
           The Edit panel asks the first time, and this is where to change
           that answer. */}
@@ -253,6 +235,24 @@ function SettingsList({ onNavigate }: { onNavigate: () => void }) {
           }}
         />
       </div>
+      {/* For speech input, where a stray word would otherwise press a key. */}
+      <label className="flex cursor-pointer items-center justify-between gap-4 py-4">
+        <SettingText
+          id="settings-shortcuts"
+          hintId="settings-shortcuts-hint"
+          title="Shortcuts"
+          hint="Enable keyboard shortcuts?"
+        />
+        <Switch
+          checked={shortcuts}
+          onCheckedChange={(on) => {
+            setShortcuts(on);
+            announceSettingsChange();
+          }}
+          aria-labelledby="settings-shortcuts"
+          aria-describedby="settings-shortcuts-hint"
+        />
+      </label>
       <div className="space-y-3 pt-4">
         <label className="flex cursor-pointer items-center justify-between gap-4">
           <SettingText

@@ -27,7 +27,7 @@ export function Footer() {
           <div className="max-w-xs">
             <Link
               href="/"
-              className="flex w-fit items-center rounded-xs outline-none focus-visible:ring-3 focus-visible:ring-ring"
+              className="press-bounce flex w-fit items-center rounded-xs outline-none focus-visible:ring-3 focus-visible:ring-ring"
             >
               <Logo className="size-6" />
               <p className="ml-2 text-lg font-bold tracking-tighter">
@@ -60,7 +60,7 @@ export function Footer() {
           >
             <FooterColumn title="Product">
               <FooterLink href="/sync">Synchronize</FooterLink>
-              <FooterLink href="/assets">Assets</FooterLink>
+              <FooterLink href="/assets">Branding</FooterLink>
               <FooterLink href="/usage">Usage</FooterLink>
               <FooterLink href="/">Editor</FooterLink>
             </FooterColumn>
@@ -78,7 +78,18 @@ export function Footer() {
 
         <div className="mt-12 border-t pt-6 text-sm text-muted-foreground">
           <p>
-            &copy; {new Date().getFullYear()} {FULL_NAME} ·{" "}
+            &copy; {new Date().getFullYear()}{" "}
+            <a
+              href={social.website.link}
+              target="_blank"
+              rel="noopener noreferrer"
+              title={social.website.title}
+              className="rounded-xs outline-none transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring"
+            >
+              {FULL_NAME}
+              <span className="sr-only"> (opens in a new tab)</span>
+            </a>{" "}
+            ·{" "}
             <Link
               href="/license"
               className="rounded-xs outline-none transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring"

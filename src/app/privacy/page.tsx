@@ -8,7 +8,7 @@ const title = "Privacy Policy";
 
 const EFFECTIVE_DATE = "8 Oct 2026";
 /** Change this whenever the policy's substance changes. */
-const LAST_UPDATED = "11 Dec 2026";
+const LAST_UPDATED = "24 Dec 2026";
 const CONTACT_EMAIL = "hi@notnick.io";
 
 export const metadata: Metadata = {
@@ -24,9 +24,7 @@ export const metadata: Metadata = {
 
 /**
  * The privacy policy. It describes what the code does, so it has to change
- * with it: the download log's fields live in `src/lib/session-log.ts`, the
- * feedback form's in `src/lib/feedback.ts`, and the review form's in
- * `src/lib/review.ts`.
+ * with it: the download log's fields live in `src/lib/session-log.ts`.
  */
 export default function Page() {
   return (
@@ -84,30 +82,6 @@ export default function Page() {
             page are made from these statistics. They only show totals: how
             many files were saved each day and hour, and of which type. No file
             name, or anything about you, is shown.
-          </p>
-        </Section>
-
-        <Section title="Feedback and Reviews">
-          <p>
-            When you send feedback or leave a review on the{" "}
-            <Link href="/usage" className={LINK_CLASS}>
-              Usage
-            </Link>{" "}
-            page, it goes to a private Discord channel that only we can read.
-            Along with what you write, we receive:
-          </p>
-          <ul className="list-disc space-y-1 pl-5">
-            <li>
-              For feedback: the page you were on, and any contact details you
-              choose to add
-            </li>
-            <li>For a review: your name and email</li>
-            <li>For both: your browser and OS</li>
-          </ul>
-          <p>
-            Your email and contact details are only used to reply to you.
-            They are never shown on the site or shared with anyone. To have
-            something you sent deleted, email us at the address below.
           </p>
         </Section>
 

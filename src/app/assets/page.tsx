@@ -6,9 +6,10 @@ import type { ReactNode } from "react";
 import { ArrowDown, ArrowUpRight } from "react-feather";
 
 import { ColorSwatch } from "@/components/assets/color-swatch";
+import { ComponentGallery } from "@/components/assets/component-gallery";
 import { cn } from "@/lib/utils";
 
-const title = "Assets";
+const title = "Branding";
 
 export const metadata: Metadata = {
   title,
@@ -90,7 +91,7 @@ const RING_CLASS =
 export default function Page() {
   return (
     <div className="mx-auto mt-4 w-full max-w-5xl px-4 py-6 sm:mt-8 sm:py-10">
-      <h1 className="text-3xl font-black tracking-tight sm:text-4xl">Assets</h1>
+      <h1 className="text-3xl font-black tracking-tight sm:text-4xl">Branding</h1>
 
       <Section
         title="Logo"
@@ -184,16 +185,27 @@ export default function Page() {
                 target="_blank"
                 rel="noopener noreferrer"
                 className={cn(
-                  "mt-4 inline-flex min-h-6 items-center gap-1 rounded-xs text-sm font-medium underline underline-offset-3 transition-colors hover:text-green-700 dark:hover:text-primary",
+                  "group mt-4 inline-flex min-h-6 items-center gap-1 rounded-xs text-sm font-medium underline underline-offset-3 transition-colors hover:text-green-700 dark:hover:text-primary",
                   RING_CLASS,
                 )}
               >
                 Get it from Google Fonts
-                <ArrowUpRight aria-hidden className="size-3.5 transform-none" />
+                {/* Nudges outward on hover, like the footer's links. */}
+                <ArrowUpRight
+                  aria-hidden
+                  className="size-3.5 [transition:translate_500ms_var(--ease-spring)] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-focus-visible:translate-x-0.5 group-focus-visible:-translate-y-0.5 motion-reduce:transition-none"
+                />
               </a>
             </li>
           ))}
         </ul>
+      </Section>
+
+      <Section
+        title="Components"
+        intro="The shadcn/ui components the site is built with, in its own colours. They all work, so try them out."
+      >
+        <ComponentGallery />
       </Section>
     </div>
   );
