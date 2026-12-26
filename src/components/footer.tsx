@@ -29,8 +29,8 @@ export function Footer() {
               href="/"
               className="press-bounce flex w-fit items-center rounded-xs outline-none focus-visible:ring-3 focus-visible:ring-ring"
             >
-              <Logo className="size-6" />
-              <p className="ml-2 text-lg font-bold tracking-tighter">
+              <Logo className="size-5.5" />
+              <p className="ml-1.5 text-lg font-bold tracking-tighter">
                 {SITE_NAME}
               </p>
             </Link>

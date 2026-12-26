@@ -167,7 +167,7 @@ function SettingsList({ onNavigate }: { onNavigate: () => void }) {
         <SettingText
           id="settings-line-length"
           hintId="settings-line-length-hint"
-          title="Line Length"
+          title="Line"
           hint={
             rememberLength && savedLength !== null
               ? `Remember the subtitles' max line length? Saved: ${savedLength} characters.`
