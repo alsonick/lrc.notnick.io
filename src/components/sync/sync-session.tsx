@@ -15,6 +15,7 @@ import {
   ChevronRight,
   Download,
   Edit3,
+  Eye,
   Loader,
   Music,
   Pause,
@@ -28,6 +29,7 @@ import { ExportPanel } from "@/components/export/export-panel";
 import { FinishDialog } from "@/components/export/finish-dialog";
 import { Key, Keycap } from "@/components/keycap";
 import { LyricRow, type LineState } from "@/components/sync/lyric-row";
+import { PreviewDialog } from "@/components/sync/preview-dialog";
 import { ToolbarButton } from "@/components/sync/toolbar-button";
 import { ToolbarSwitch } from "@/components/sync/toolbar-switch";
 import { VolumeControl } from "@/components/sync/volume-control";
@@ -154,9 +156,11 @@ export function SyncSession({
   /** The question Done asks: edit and convert, or download as it is. */
   const [finishOpen, setFinishOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
+  const [previewOpen, setPreviewOpen] = useState(false);
   /** Next Line / Done, where focus returns once the export panel closes. */
   const nextButtonRef = useRef<HTMLButtonElement>(null);
   const startButtonRef = useRef<HTMLButtonElement>(null);
+  const previewButtonRef = useRef<HTMLButtonElement>(null);
   /** Off when someone has switched the single-key shortcuts off in Settings. */
   const shortcuts = useSyncExternalStore(
     subscribeToSettings,
@@ -848,6 +852,16 @@ export function SyncSession({
             >
               End last line on &quot;Done&quot;
             </ToolbarSwitch>
+            {/* Not while the song plays or counts down: the dialog would
+                cover the lines and take the stamping keys with it. */}
+            <ToolbarButton
+              ref={previewButtonRef}
+              onClick={() => setPreviewOpen(true)}
+              disabled={isPlaying || countdown !== null}
+            >
+              <Eye aria-hidden />
+              Preview LRC
+            </ToolbarButton>
             <div className="ml-auto flex items-center gap-3">
               {/* The widest the status gets, hidden, holds its place. */}
               <span className="hidden text-xs text-neutral-400 tabular-nums lg:inline-grid">
@@ -916,6 +930,14 @@ export function SyncSession({
         lineCount={syncable.length}
         onDownload={downloadAsIs}
         onEdit={openExport}
+      />
+
+      <PreviewDialog
+        open={previewOpen}
+        onOpenChange={setPreviewOpen}
+        lines={lines}
+        duration={song?.duration ?? null}
+        finalFocus={previewButtonRef}
       />
 
       <ExportPanel
